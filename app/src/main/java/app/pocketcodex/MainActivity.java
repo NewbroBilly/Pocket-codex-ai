@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     LinearLayout top=row();top.setPadding(dp(16),dp(12),dp(16),dp(12));top.setBackgroundColor(BG);
     TextView menu=text("☰",24,FG);top.addView(menu);menu.setOnClickListener(v->toggleSide());
     TextView title=text("  Pocket Codex",20,FG);title.setTypeface(null,Typeface.BOLD);top.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));
-    TextView settings=text("⚙",23,FG);top.addView(settings);settings.setOnClickListener(v->settings());
+    TextView browser=text("🌐",21,FG);top.addView(browser);browser.setOnClickListener(v->startActivity(new Intent(this,BrowserActivity.class))); TextView terminal=text(" >_",18,FG);terminal.setPadding(dp(8),0,dp(8),0);top.addView(terminal);terminal.setOnClickListener(v->startActivity(new Intent(this,TerminalActivity.class))); TextView settings=text("⚙",23,FG);top.addView(settings);settings.setOnClickListener(v->settings());
     root.addView(top);
     ScrollView scroll=new ScrollView(this);chat=col();chat.setGravity(Gravity.CENTER_HORIZONTAL);chat.setPadding(dp(20),dp(36),dp(20),dp(16));scroll.addView(chat,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     TextView logo=text("◈",42,FG);logo.setGravity(Gravity.CENTER);chat.addView(logo);
