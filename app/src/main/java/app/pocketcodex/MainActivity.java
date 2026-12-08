@@ -57,11 +57,19 @@ public class MainActivity extends Activity {
     root.addView(side,1,new LinearLayout.LayoutParams(-1,0,1));
   }
   void settings(){
+    apiUrl=getPreferences(0).getString("url",apiUrl);apiKey=getPreferences(0).getString("key","");model=getPreferences(0).getString("model",model);
     LinearLayout form=col();form.setPadding(dp(20),dp(12),dp(20),dp(8));
     EditText url=field("API URL",apiUrl), key=field("API key",apiKey), mod=field("Model",model);key.setInputType(129);
     form.addView(url);form.addView(key);form.addView(mod);
-    new AlertDialog.Builder(this).setTitle("Настройки модели").setView(form).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{apiUrl=url.getText().toString().trim();apiKey=key.getText().toString().trim();model=mod.getText().toString().trim();getPreferences(0).edit().putString("url",apiUrl).putString("key",apiKey).putString("model",model).apply();}).show();
-    apiUrl=getPreferences(0).getString("url",apiUrl);apiKey=getPreferences(0).getString("key","");model=getPreferences(0).getString("model",model);
+    Button access=new Button(this);access.setText("Уровень доступа: "+accessModeLabel());form.addView(access);access.setOnClickListener(v->accessModes());
+    Button androidAccess=new Button(this);androidAccess.setText("Открыть разрешения Android");form.addView(androidAccess);androidAccess.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){Toast.makeText(this,"Не удалось открыть настройки",Toast.LENGTH_SHORT).show();}});
+    new AlertDialog.Builder(this).setTitle("Настройки модели и доступа").setView(form).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{apiUrl=url.getText().toString().trim();apiKey=key.getText().toString().trim();model=mod.getText().toString().trim();getPreferences(0).edit().putString("url",apiUrl).putString("key",apiKey).putString("model",model).apply();}).show();
+  }
+  String accessModeLabel(){String m=ConsentManager.getMode(this);if(ConsentManager.MODE_FULL.equals(m))return "Полный";if(ConsentManager.MODE_FULL_CONFIRM.equals(m))return "Полный с подтверждением";return "Ограниченный";}
+  void accessModes(){
+    String[] choices={"Ограниченный доступ","Полный доступ с подтверждением каждого сильного действия","Полный доступ (пользователь разрешает системные разрешения отдельно)"};
+    String mode=ConsentManager.getMode(this);int selected=ConsentManager.MODE_FULL.equals(mode)?2:(ConsentManager.MODE_FULL_CONFIRM.equals(mode)?1:0);
+    new AlertDialog.Builder(this).setTitle("Выбрать уровень доступа").setSingleChoiceItems(choices,selected,(d,which)->{String value=which==2?ConsentManager.MODE_FULL:(which==1?ConsentManager.MODE_FULL_CONFIRM:ConsentManager.MODE_LIMITED);getPreferences(0).edit().putString("access_mode",value).apply();d.dismiss();Toast.makeText(this,"Режим: "+choices[which],Toast.LENGTH_LONG).show();}).setNegativeButton("Закрыть",null).show();
   }
   EditText field(String hint,String value){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setText(value);e.setTextColor(FG);e.setHintTextColor(MUTED);return e;}
   void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,41);}
