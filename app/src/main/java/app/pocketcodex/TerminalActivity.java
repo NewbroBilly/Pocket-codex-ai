@@ -1,0 +1,15 @@
+package app.pocketcodex;
+
+import android.app.*;
+import android.os.*;
+import android.graphics.Color;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+
+public class TerminalActivity extends Activity {
+  TextView output; EditText command; File cwd;
+  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+  public void onCreate(Bundle b){super.onCreate(b);cwd=getFilesDir();LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(12),dp(12),dp(12),dp(12));root.setBackgroundColor(Color.rgb(15,17,16));TextView title=new TextView(this);title.setText("Pocket Codex · Terminal (ограниченный режим)");title.setTextColor(Color.rgb(50,220,140));title.setTextSize(17);root.addView(title);ScrollView sc=new ScrollView(this);output=new TextView(this);output.setTextColor(Color.rgb(210,230,215));output.setTextSize(14);output.setText("Встроенная командная строка в sandbox приложения.\nhelp — список команд\n");sc.addView(output);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));LinearLayout row=new LinearLayout(this);command=new EditText(this);command.setSingleLine(true);command.setTextColor(Color.WHITE);command.setHintTextColor(Color.GRAY);command.setHint("Введите команду…");row.addView(command,new LinearLayout.LayoutParams(0,dp(52),1));Button run=new Button(this);run.setText("Выполнить");row.addView(run);root.addView(row);setContentView(root);run.setOnClickListener(v->execute());command.setOnEditorActionListener((v,a,e)->{execute();return true;});}
+  void execute(){String raw=command.getText().toString().trim();command.setText("");if(raw.isEmpty())return;output.append("\n$ "+raw+"\n");String[] p=raw.split("\\s+",2);String cmd=p[0];String arg=p.length>1?p[1]:"";try{switch(cmd){case "help":output.append("help, pwd, ls, cat <file>, mkdir <name>, clear\nТолько внутри папки приложения. Команды shell/системные не поддерживаются.\n");break;case "pwd":output.append(cwd.getCanonicalPath()+"\n");break;case "ls":String[] names=cwd.list();if(names==null||names.length==0)output.append("(пусто)\n");else for(String n:names)output.append(n+"\n");break;case "cat":if(arg.isEmpty()||arg.contains("/")||arg.contains("..")){output.append("Укажите простое имя файла в текущей папке.\n");break;}File f=new File(cwd,arg);if(!f.isFile()){output.append("Файл не найден.\n");break;}BufferedReader br=new BufferedReader(new FileReader(f));String line;int count=0;while((line=br.readLine())!=null&&count++<200)output.append(line+"\n");br.close();break;case "mkdir":if(arg.isEmpty()||arg.contains("/")||arg.contains("..")){output.append("Недопустимое имя папки.\n");break;}output.append(new File(cwd,arg).mkdir()?"Папка создана.\n":"Не удалось создать папку.\n");break;case "clear":output.setText("");break;default:output.append("Команда не поддерживается. Введите help.\n");}}catch(Exception e){output.append("Ошибка: "+e.getMessage()+"\n");}}
+}
