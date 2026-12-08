@@ -6,6 +6,7 @@ import android.content.*;
 import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
@@ -41,7 +42,7 @@ public class MainActivity extends Activity {
     LinearLayout inputBox=col();inputBox.setBackground(bg(CARD,20));inputBox.setPadding(dp(12),dp(8),dp(12),dp(8));
     prompt=new EditText(this);prompt.setTextColor(FG);prompt.setHintTextColor(MUTED);prompt.setHint("Спросить что-нибудь…");prompt.setTextSize(15);prompt.setMinLines(2);prompt.setMaxLines(5);prompt.setBackgroundColor(Color.TRANSPARENT);inputBox.addView(prompt,new LinearLayout.LayoutParams(-1,-2));
     LinearLayout actions=row();TextView attach=text("＋",24,MUTED);actions.addView(attach);attach.setOnClickListener(v->pickFolder());
-    projectLabel=text(folder==null?"  Выбрать проект":"  Проект выбран");projectLabel.setTextColor(MUTED);projectLabel.setTextSize(12);actions.addView(projectLabel,new LinearLayout.LayoutParams(0,dp(42),1));
+    projectLabel=text(folder==null?"  Выбрать проект":"  Проект выбран",12,MUTED);projectLabel.setTextColor(MUTED);projectLabel.setTextSize(12);actions.addView(projectLabel,new LinearLayout.LayoutParams(0,dp(42),1));
     TextView send=text("↑",24,Color.WHITE);send.setGravity(Gravity.CENTER);send.setBackground(bg(GREEN,24));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(42),dp(42));actions.addView(send,sp);send.setOnClickListener(v->sendPrompt());
     inputBox.addView(actions);composer.addView(inputBox);root.addView(composer);
   }
