@@ -18,7 +18,7 @@ import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
   int BG=Color.rgb(17,18,20), PANEL=Color.rgb(28,29,32), CARD=Color.rgb(36,37,41), FG=Color.rgb(238,239,242), MUTED=Color.rgb(151,154,163), GREEN=Color.rgb(25,160,110); String themeMode="system";
-  LinearLayout root, side, chat, messages; EditText prompt; TextView projectLabel; String apiUrl="https://api.openai.com/v1", model="gpt-4o-mini", apiKey=""; Uri folder; ExecutorService pool=Executors.newSingleThreadExecutor(); JSONArray conversation=new JSONArray(); float temperature=0.7f; int chatFont=14; String personality="Практичный помощник по разработке";
+  LinearLayout root, side, chat, messages; Dialog sideDialog; EditText prompt; TextView projectLabel; String apiUrl="https://api.openai.com/v1", model="gpt-4o-mini", apiKey=""; Uri folder; ExecutorService pool=Executors.newSingleThreadExecutor(); JSONArray conversation=new JSONArray(); float temperature=0.7f; int chatFont=14; String personality="Практичный помощник по разработке";
   int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
   public void onCreate(Bundle b){super.onCreate(b); apiUrl=getPreferences(0).getString("url",apiUrl);apiKey=getPreferences(0).getString("key","");model=getPreferences(0).getString("model",model);temperature=getPreferences(0).getFloat("temperature",0.7f);chatFont=getPreferences(0).getInt("chat_font",14);personality=getPreferences(0).getString("personality","Практичный помощник по разработке");themeMode=getPreferences(0).getString("theme","system");applyTheme();try{conversation=new JSONArray(getPreferences(0).getString("conversation","[]"));}catch(Exception e){conversation=new JSONArray();}getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);showHome();}
   void applyTheme(){boolean dark=themeMode.equals("dark")||(themeMode.equals("system")&&(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES);BG=dark?Color.rgb(17,18,20):Color.rgb(248,249,251);PANEL=dark?Color.rgb(28,29,32):Color.rgb(235,237,241);CARD=dark?Color.rgb(36,37,41):Color.rgb(226,229,234);FG=dark?Color.rgb(238,239,242):Color.rgb(30,32,36);MUTED=dark?Color.rgb(151,154,163):Color.rgb(100,104,112);GREEN=Color.rgb(25,160,110);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
@@ -48,14 +48,16 @@ public class MainActivity extends Activity {
     inputBox.addView(actions);composer.addView(inputBox);root.addView(composer);for(int i=0;i<conversation.length();i++){JSONObject item=conversation.optJSONObject(i);if(item!=null)addMessage("assistant".equals(item.optString("role"))?"Pocket Codex":"Вы",item.optString("content"));}
   }
   void toggleSide(){
-    if(side!=null){root.removeView(side);side=null;return;}
-    side=col();side.setBackgroundColor(PANEL);side.setPadding(dp(18),dp(12),dp(18),dp(18));
-    TextView newChat=text("+  Новый чат",16,FG);pad(newChat,14);side.addView(newChat);newChat.setOnClickListener(v->{conversation=new JSONArray();saveConversation();side=null;showHome();});
-    TextView projects=text("ПРОЕКТЫ",11,MUTED);projects.setPadding(dp(12),dp(22),0,dp(8));side.addView(projects);
-    TextView pick=text("▣  Открыть папку проекта",14,FG);pad(pick,12);side.addView(pick);pick.setOnClickListener(v->pickFolder());
-    TextView history=text("ИСТОРИЯ",11,MUTED);history.setPadding(dp(12),dp(22),0,dp(8));side.addView(history);
-    TextView empty=text("Пока нет диалогов",13,MUTED);pad(empty,12);side.addView(empty);
-    root.addView(side,1,new LinearLayout.LayoutParams(-1,0,1));
+    if(sideDialog!=null&&sideDialog.isShowing()){sideDialog.dismiss();sideDialog=null;return;}
+    side=col();side.setBackgroundColor(PANEL);side.setPadding(dp(16),dp(16),dp(14),dp(14));
+    LinearLayout brand=row();TextView brandName=text("Codex  ▾",20,FG);brandName.setTypeface(null,Typeface.BOLD);brand.addView(brandName,new LinearLayout.LayoutParams(0,dp(44),1));TextView search=text("⌕",27,FG);brand.addView(search);side.addView(brand);
+    TextView newChat=text("✎   Новый чат",15,FG);newChat.setBackground(bg(CARD,14));pad(newChat,14);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.setMargins(0,dp(10),0,dp(8));side.addView(newChat,np);newChat.setOnClickListener(v->{conversation=new JSONArray();saveConversation();if(sideDialog!=null)sideDialog.dismiss();sideDialog=null;showHome();});
+    TextView projectHead=text("Рабочее пространство",12,MUTED);projectHead.setPadding(dp(8),dp(14),0,dp(6));side.addView(projectHead);
+    TextView projectItem=text("▣   Открыть папку проекта",14,FG);pad(projectItem,12);side.addView(projectItem);projectItem.setOnClickListener(v->{if(sideDialog!=null)sideDialog.dismiss();sideDialog=null;pickFolder();});
+    TextView historyHead=text("Недавние",12,MUTED);historyHead.setPadding(dp(8),dp(18),0,dp(6));side.addView(historyHead);
+    if(conversation.length()==0){TextView empty=text("Чаты появятся здесь",13,MUTED);pad(empty,12);side.addView(empty);}else{String title="Новый диалог";for(int i=0;i<conversation.length();i++){JSONObject o=conversation.optJSONObject(i);if(o!=null&&"user".equals(o.optString("role"))){title=o.optString("content","Диалог");break;}}TextView recent=text("▤   "+(title.length()>32?title.substring(0,32)+"…":title),14,FG);pad(recent,12);side.addView(recent);recent.setOnClickListener(v->{if(sideDialog!=null)sideDialog.dismiss();sideDialog=null;showHome();});}
+    TextView bottom=text("⚙   Настройки",14,FG);pad(bottom,14);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(12);side.addView(bottom,bp);bottom.setOnClickListener(v->{if(sideDialog!=null)sideDialog.dismiss();sideDialog=null;settings();});
+    sideDialog=new Dialog(this);sideDialog.setContentView(side);Window w=sideDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setGravity(Gravity.START|Gravity.TOP);w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);WindowManager.LayoutParams lp=w.getAttributes();lp.dimAmount=.48f;w.setAttributes(lp);}sideDialog.show();if(w!=null)w.setLayout((int)(getResources().getDisplayMetrics().widthPixels*.82),-1);
   }
   void settings(){
     apiUrl=getPreferences(0).getString("url",apiUrl);apiKey=getPreferences(0).getString("key","");model=getPreferences(0).getString("model",model);
