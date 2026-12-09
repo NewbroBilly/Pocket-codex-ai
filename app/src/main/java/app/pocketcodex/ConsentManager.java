@@ -14,7 +14,8 @@ public final class ConsentManager {
   public static boolean isAllowed(Activity a,String capability){
     String mode=getMode(a);
     if(MODE_LIMITED.equals(mode))return "chat".equals(capability)||"browser".equals(capability)||"sandbox_terminal".equals(capability)||"picked_files".equals(capability);
-    return true; // Android still enforces platform permission grants.
+    // These modes only permit capabilities already implemented by this app. They do not bypass Android grants.
+    return "chat".equals(capability)||"browser".equals(capability)||"sandbox_terminal".equals(capability)||"picked_files".equals(capability)||"accessibility_observe".equals(capability);
   }
   public static void confirm(Activity a,String title,String details,Runnable approved){
     new AlertDialog.Builder(a).setTitle(title).setMessage(details+"\n\nЭто действие повлияет на телефон или данные. Продолжить?").setNegativeButton("Отмена",null).setPositiveButton("Разрешить один раз",(d,w)->{if(approved!=null)approved.run();}).show();
