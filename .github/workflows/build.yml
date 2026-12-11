@@ -24,7 +24,17 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Configure persistent signing key
+        if: ${{ secrets.CODEX_KEYSTORE_BASE64 != '' }}
+        env:
+          CODEX_KEYSTORE_BASE64: ${{ secrets.CODEX_KEYSTORE_BASE64 }}
+        run: |
+          echo "$CODEX_KEYSTORE_BASE64" | base64 --decode > app/codex-stable.keystore
       - name: Build debug APK
+        env:
+          CODEX_KEYSTORE_PASSWORD: ${{ secrets.CODEX_KEYSTORE_PASSWORD }}
+          CODEX_KEY_PASSWORD: ${{ secrets.CODEX_KEY_PASSWORD }}
+          CODEX_KEY_ALIAS: ${{ secrets.CODEX_KEY_ALIAS }}
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
