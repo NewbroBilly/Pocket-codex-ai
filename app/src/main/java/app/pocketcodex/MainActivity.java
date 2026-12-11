@@ -250,6 +250,4 @@ void githubRepos(){String token=getPreferences(0).getString("github_token","");T
       return result.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Пустой ответ");
     }catch(Exception e){return "Ошибка соединения: "+e.getMessage();}finally{if(c!=null)c.disconnect();}
   }
-
-  }
 }
