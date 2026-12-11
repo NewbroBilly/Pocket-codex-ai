@@ -282,7 +282,8 @@ void githubRepos(){String token=getPreferences(0).getString("github_token","");T
   }
   JSONObject toolSpec(String name,String description,String[] required)throws Exception{
     JSONObject fn=new JSONObject();fn.put("name",name);fn.put("description",description);JSONObject params=new JSONObject();params.put("type","object");JSONObject props=new JSONObject();props.put("path",new JSONObject().put("type","string").put("description","Relative path inside selected project folder"));
-    if(name.equals("create_project_file"))props.put("content",new JSONObject().put("type","string").put("description","Full text contents of file"));\n    if(name.equals("edit_project_file")){props.put("old_string",new JSONObject().put("type","string").put("description","Exact unique text to find"));props.put("new_string",new JSONObject().put("type","string").put("description","Replacement text"));}
+    if(name.equals("create_project_file"))props.put("content",new JSONObject().put("type","string").put("description","Full text contents of file"));
+    if(name.equals("edit_project_file")){props.put("old_string",new JSONObject().put("type","string").put("description","Exact unique text to find"));props.put("new_string",new JSONObject().put("type","string").put("description","Replacement text"));}
     params.put("properties",props);JSONArray req=new JSONArray();for(String r:required)req.put(r);params.put("required",req);params.put("additionalProperties",false);fn.put("parameters",params);return new JSONObject().put("type","function").put("function",fn);
   }
   String executeProjectTool(String name,JSONObject args)throws Exception{
@@ -317,7 +318,13 @@ void githubRepos(){String token=getPreferences(0).getString("github_token","");T
     try(OutputStream os=getContentResolver().openOutputStream(target,"wt")){if(os==null)throw new Exception("Не удалось открыть файл для записи.");os.write(content.getBytes("UTF-8"));}
     return "Готово: "+path+" ("+content.length()+" символов записано).";
   }
-  String editProjectFile(String path,String oldText,String newText)throws Exception{\n    if(oldText.isEmpty())throw new Exception("old_string не может быть пустым.");\n    String current=projectRead(path);int first=current.indexOf(oldText);if(first<0)throw new Exception("old_string не найден. Прочитай актуальный файл и повтори.");\n    if(current.indexOf(oldText,first+oldText.length())>=0)throw new Exception("old_string встречается несколько раз. Уточни фрагмент, чтобы редактирование было однозначным.");\n    return projectWrite(path,current.substring(0,first)+newText+current.substring(first+oldText.length()),true);\n  }\n  String projectMkdir(String path)throws Exception{
+  String editProjectFile(String path,String oldText,String newText)throws Exception{
+    if(oldText.isEmpty())throw new Exception("old_string не может быть пустым.");
+    String current=projectRead(path);int first=current.indexOf(oldText);if(first<0)throw new Exception("old_string не найден. Прочитай актуальный файл и повтори.");
+    if(current.indexOf(oldText,first+oldText.length())>=0)throw new Exception("old_string встречается несколько раз. Уточни фрагмент, чтобы редактирование было однозначным.");
+    return projectWrite(path,current.substring(0,first)+newText+current.substring(first+oldText.length()),true);
+  }
+  String projectMkdir(String path)throws Exception{
     if(path.trim().isEmpty())throw new Exception("Путь пустой.");String[] parts=path.split("/");String name=parts[parts.length-1];String parentPath=parts.length>1?android.text.TextUtils.join("/",java.util.Arrays.copyOf(parts,parts.length-1)):"";Uri parent=projectResolve(parentPath,true);Uri made=DocumentsContract.createDocument(getContentResolver(),parent,DocumentsContract.Document.MIME_TYPE_DIR,name);return made==null?"Android не создал каталог.":"Каталог создан: "+path;
   }
 }
