@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
   int BG=Color.rgb(17,18,20), PANEL=Color.rgb(28,29,32), CARD=Color.rgb(36,37,41), FG=Color.rgb(238,239,242), MUTED=Color.rgb(151,154,163), GREEN=Color.rgb(25,160,110); String themeMode="system";
   LinearLayout root, side, chat, messages; Dialog sideDialog; EditText prompt; TextView projectLabel; String apiUrl="https://api.openai.com/v1", model="gpt-4o-mini", apiKey=""; String reasoningEffort="none", pendingImageData="", pendingFileContent="", pendingFileName=""; TextView pendingAttachLabel; Uri folder; ExecutorService pool=Executors.newSingleThreadExecutor(); JSONArray conversation=new JSONArray(); float temperature=0.7f; int chatFont=14; String currentChatId=""; String personality="Практичный помощник по разработке";
   int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
-  public void onCreate(Bundle b){super.onCreate(b); apiUrl=getPreferences(0).getString("url",apiUrl);apiKey=getPreferences(0).getString("key","");model=getPreferences(0).getString("model",model);temperature=getPreferences(0).getFloat("temperature",0.7f);chatFont=getPreferences(0).getInt("chat_font",14);personality=getPreferences(0).getString("personality","Практичный помощник по разработке");themeMode=getPreferences(0).getString("theme","system");reasoningEffort=getPreferences(0).getString("reasoning_effort","none");currentChatId=getPreferences(0).getString("current_chat_id","main");applyTheme();try{conversation=new JSONArray(getPreferences(0).getString("conversation_"+currentChatId,getPreferences(0).getString("conversation","[]")));}catch(Exception e){conversation=new JSONArray();}getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);applyChatProtection();showHome();}
+  public void onCreate(Bundle b){super.onCreate(b); apiUrl=getPreferences(0).getString("url",apiUrl);apiKey=getPreferences(0).getString("key","");model=getPreferences(0).getString("model",model);temperature=getPreferences(0).getFloat("temperature",0.7f);chatFont=getPreferences(0).getInt("chat_font",14);personality=getPreferences(0).getString("personality","Практичный помощник по разработке");themeMode=getPreferences(0).getString("theme","system");reasoningEffort=getPreferences(0).getString("reasoning_effort","none");String savedTree=getPreferences(0).getString("project_tree_uri","");if(!savedTree.isEmpty())folder=Uri.parse(savedTree);currentChatId=getPreferences(0).getString("current_chat_id","main");applyTheme();try{conversation=new JSONArray(getPreferences(0).getString("conversation_"+currentChatId,getPreferences(0).getString("conversation","[]")));}catch(Exception e){conversation=new JSONArray();}getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);applyChatProtection();showHome();}
   void applyTheme(){boolean dark=themeMode.equals("dark")||(themeMode.equals("system")&&(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES);BG=dark?Color.rgb(17,18,20):Color.rgb(248,249,251);PANEL=dark?Color.rgb(28,29,32):Color.rgb(235,237,241);CARD=dark?Color.rgb(36,37,41):Color.rgb(226,229,234);FG=dark?Color.rgb(238,239,242):Color.rgb(30,32,36);MUTED=dark?Color.rgb(151,154,163):Color.rgb(100,104,112);GREEN=Color.rgb(25,160,110);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
   GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
   TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
     addSheetRow(panel,"▣","Камера",()->{dialog.dismiss();try{startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),45);}catch(Exception e){Toast.makeText(this,"Камера недоступна",Toast.LENGTH_SHORT).show();}});
     addSheetRow(panel,"▧","Фото",()->{dialog.dismiss();Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");startActivityForResult(i,44);});
     addSheetRow(panel,"⌁","Файлы",()->{dialog.dismiss();Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,46);});
-    addSheetRow(panel,"◇","Плагины",()->{dialog.dismiss();showPlugins();});
+    addSheetRow(panel,"▱","Папка проекта",()->{dialog.dismiss();pickFolder();});\n    addSheetRow(panel,"◇","Плагины",()->{dialog.dismiss();showPlugins();});
     View divider=new View(this);divider.setBackgroundColor(MUTED);LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(-1,dp(1));dpv.setMargins(dp(8),dp(8),dp(8),dp(8));panel.addView(divider,dpv);
     addSheetRow(panel,"◉",thinkingLabel(),()->{dialog.dismiss();showThinkingOptions();});
     TextView note=text("Уровень размышления применяется к следующим запросам, если выбранная модель и API поддерживают reasoning_effort.",11,MUTED);note.setPadding(dp(12),dp(4),dp(12),0);panel.addView(note);
@@ -206,7 +206,7 @@ void githubRepos(){String token=getPreferences(0).getString("github_token","");T
   void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,41);}
   protected void onActivityResult(int r,int c,Intent d){
     super.onActivityResult(r,c,d);if(c!=RESULT_OK||d==null)return;
-    if(r==41){folder=d.getData();getContentResolver().takePersistableUriPermission(folder,d.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));if(projectLabel!=null)projectLabel.setText("  Папка подключена");}
+    if(r==41){folder=d.getData();getContentResolver().takePersistableUriPermission(folder,d.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));getPreferences(0).edit().putString("project_tree_uri",folder.toString()).apply();if(projectLabel!=null)projectLabel.setText("  Папка подключена");Toast.makeText(this,"Папка проекта подключена. Теперь Codex может создавать и редактировать файлы в ней.",Toast.LENGTH_LONG).show();}
     else if(r==42){try(OutputStream os=getContentResolver().openOutputStream(d.getData())){os.write(conversation.toString(2).getBytes("UTF-8"));Toast.makeText(this,"Чат экспортирован",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,"Экспорт: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
     else if(r==43){try(InputStream is=getContentResolver().openInputStream(d.getData())){ByteArrayOutputStream out=new ByteArrayOutputStream();is.transferTo(out);JSONArray imported=new JSONArray(out.toString("UTF-8"));conversation=imported;saveConversation();showHome();Toast.makeText(this,"Чат импортирован",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,"Неверный JSON чата: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
     else if(r==44){if(d.getData()!=null)handleImageUri(d.getData());}
@@ -240,14 +240,84 @@ void githubRepos(){String token=getPreferences(0).getString("github_token","");T
     TextView loading=text("Думаю…",14,MUTED);chat.addView(loading);JSONArray snapshot=copyConversation();pool.execute(()->{String answer=callApi(snapshot);runOnUiThread(()->{if(isFinishing())return;chat.removeView(loading);addMessage("Pocket Codex",answer);try{JSONObject assistant=new JSONObject();assistant.put("role","assistant");assistant.put("content",answer);conversation.put(assistant);saveConversation();}catch(Exception ignored){}});});
   }
   String callApi(JSONArray a){
-    HttpURLConnection c=null;try{
-      URL u=new URL(apiUrl.replaceAll("/+$","")+"/chat/completions");c=(HttpURLConnection)u.openConnection();c.setRequestMethod("POST");c.setConnectTimeout(20000);c.setReadTimeout(90000);c.setDoOutput(true);c.setRequestProperty("Authorization","Bearer "+apiKey);c.setRequestProperty("Content-Type","application/json");
-      JSONObject payload=new JSONObject();payload.put("model",model);JSONArray contextual=new JSONArray();JSONObject sys=new JSONObject();sys.put("role","system");sys.put("content",personality+"; делай ответы понятными, безопасными и практичными.");contextual.put(sys);for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item!=null){JSONObject copy=new JSONObject(item.toString());copy.remove("display_text");contextual.put(copy);}}
-      payload.put("messages",contextual);if(!"none".equals(reasoningEffort))payload.put("reasoning_effort",reasoningEffort);else payload.put("temperature",temperature);
-      try(OutputStream os=c.getOutputStream()){os.write(payload.toString().getBytes("UTF-8"));}
-      int code=c.getResponseCode();InputStream in=code<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();in.transferTo(out);String raw=out.toString("UTF-8");JSONObject result=new JSONObject(raw);
-      if(code>=400){String error=result.optJSONObject("error")!=null?result.optJSONObject("error").optString("message",result.toString()):result.toString();if(!"none".equals(reasoningEffort))error+="\nПроверь, поддерживает ли выбранная модель и API параметр reasoning_effort.";return "API "+code+": "+error;}
-      return result.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Пустой ответ");
-    }catch(Exception e){return "Ошибка соединения: "+e.getMessage();}finally{if(c!=null)c.disconnect();}
+    HttpURLConnection c=null;
+    try{
+      JSONArray contextual=new JSONArray();
+      JSONObject sys=new JSONObject();sys.put("role","system");
+      String projectInstructions=folder==null?"Папка проекта не подключена. Если пользователь просит работать с файлами, попроси его нажать + → Папка проекта и выбрать нужную директорию.":"У пользователя выбрана папка проекта Android SAF: "+folder+". Тебе доступны инструменты list_project_files, read_project_file, create_project_file, edit_project_file, create_project_folder. Используй инструменты реально для файловых запросов, а не только описывай команды. Пути относительны к выбранной папке. Не изменяй файлы вне неё. Для создания файла сначала при необходимости проверь каталог инструментом list_project_files.";
+      sys.put("content",personality+"; отвечай ясно и безопасно. "+projectInstructions);contextual.put(sys);
+      for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item!=null){JSONObject copy=new JSONObject(item.toString());copy.remove("display_text");contextual.put(copy);}}
+      JSONArray tools=projectTools();
+      for(int round=0;round<5;round++){
+        c=(HttpURLConnection)new URL(apiUrl.replaceAll("/+$","")+"/chat/completions").openConnection();
+        c.setRequestMethod("POST");c.setConnectTimeout(20000);c.setReadTimeout(90000);c.setDoOutput(true);c.setRequestProperty("Authorization","Bearer "+apiKey);c.setRequestProperty("Content-Type","application/json");
+        JSONObject payload=new JSONObject();payload.put("model",model);payload.put("messages",contextual);payload.put("tools",tools);payload.put("tool_choice","auto");
+        if(!"none".equals(reasoningEffort))payload.put("reasoning_effort",reasoningEffort);else payload.put("temperature",temperature);
+        try(OutputStream os=c.getOutputStream()){os.write(payload.toString().getBytes("UTF-8"));}
+        int code=c.getResponseCode();InputStream in=code<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();in.transferTo(out);String raw=out.toString("UTF-8");JSONObject result=new JSONObject(raw);
+        if(code>=400){String error=result.optJSONObject("error")!=null?result.optJSONObject("error").optString("message",result.toString()):result.toString();if(!"none".equals(reasoningEffort))error+="\nПроверь, поддерживает ли модель reasoning_effort.";return "API "+code+": "+error;}
+        JSONObject message=result.getJSONArray("choices").getJSONObject(0).getJSONObject("message");JSONArray calls=message.optJSONArray("tool_calls");
+        if(calls==null||calls.length()==0)return message.optString("content","Пустой ответ");
+        contextual.put(message);
+        for(int k=0;k<calls.length();k++){
+          JSONObject call=calls.getJSONObject(k);String id=call.optString("id");JSONObject fn=call.optJSONObject("function");String name=fn==null?"":fn.optString("name");JSONObject args;
+          try{args=new JSONObject(fn==null?"{}":fn.optString("arguments","{}"));}catch(Exception ex){args=new JSONObject();}
+          String outputText;try{outputText=executeProjectTool(name,args);}catch(Exception ex){outputText="Ошибка инструмента: "+ex.getMessage();}
+          JSONObject toolMessage=new JSONObject();toolMessage.put("role","tool");toolMessage.put("tool_call_id",id);toolMessage.put("content",outputText);contextual.put(toolMessage);
+        }
+        c.disconnect();c=null;
+      }
+      return "Выполнил несколько файловых операций, но модель не завершила ответ. Напиши, если нужно продолжить.";
+    }catch(Exception e){return "Ошибка соединения или инструмента: "+e.getMessage();}
+    finally{if(c!=null)c.disconnect();}
+  }
+  JSONArray projectTools() throws Exception{
+    JSONArray arr=new JSONArray();
+    arr.put(toolSpec("list_project_files","Показать файлы и папки в относительном каталоге проекта. Пустой path означает корень.",new String[]{"path"}));
+    arr.put(toolSpec("read_project_file","Прочитать текстовый файл внутри папки проекта.",new String[]{"path"}));
+    arr.put(toolSpec("create_project_file","Создать новый текстовый файл или перезаписать файл внутри папки проекта. Перед этим проверяй каталог, если это важно.",new String[]{"path","content"}));
+    arr.put(toolSpec("edit_project_file","Перезаписать содержимое существующего текстового файла внутри проекта.",new String[]{"path","content"}));
+    arr.put(toolSpec("create_project_folder","Создать каталог внутри папки проекта.",new String[]{"path"}));
+    return arr;
+  }
+  JSONObject toolSpec(String name,String description,String[] required)throws Exception{
+    JSONObject fn=new JSONObject();fn.put("name",name);fn.put("description",description);JSONObject params=new JSONObject();params.put("type","object");JSONObject props=new JSONObject();props.put("path",new JSONObject().put("type","string").put("description","Relative path inside selected project folder"));
+    if(name.equals("create_project_file")||name.equals("edit_project_file"))props.put("content",new JSONObject().put("type","string").put("description","Full text contents of file"));
+    params.put("properties",props);JSONArray req=new JSONArray();for(String r:required)req.put(r);params.put("required",req);params.put("additionalProperties",false);fn.put("parameters",params);return new JSONObject().put("type","function").put("function",fn);
+  }
+  String executeProjectTool(String name,JSONObject args)throws Exception{
+    if(folder==null)return "Папка проекта не подключена. Попроси пользователя выбрать её через + → Папка проекта.";
+    String path=args.optString("path","");if(path.startsWith("/")||path.contains("\\")||path.matches("(^|/)\\.\\.( /|$)")||path.equals(".."))throw new Exception("Недопустимый относительный путь.");
+    if(name.equals("list_project_files"))return projectList(path);
+    if(name.equals("read_project_file"))return projectRead(path);
+    if(name.equals("create_project_file"))return projectWrite(path,args.optString("content",""),false);
+    if(name.equals("edit_project_file"))return projectWrite(path,args.optString("content",""),true);
+    if(name.equals("create_project_folder"))return projectMkdir(path);
+    return "Неизвестный инструмент.";
+  }
+  String projectList(String path)throws Exception{
+    Uri parent=projectResolve(path,true);String docId=DocumentsContract.getDocumentId(parent);Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,docId);
+    StringBuilder out=new StringBuilder();try(android.database.Cursor cur=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){if(cur!=null)while(cur.moveToNext()){String name=cur.getString(1);String type=cur.getString(2);out.append(name).append(type.equals(DocumentsContract.Document.MIME_TYPE_DIR)?"/":"").append("\n");}}
+    return out.length()==0?"Каталог пуст.":out.toString();
+  }
+  Uri projectResolve(String path,boolean directory)throws Exception{
+    Uri tree=folder;String treeId=DocumentsContract.getTreeDocumentId(tree);Uri current=DocumentsContract.buildDocumentUriUsingTree(tree,treeId);if(path==null||path.trim().isEmpty())return current;
+    String[] segments=path.split("/");for(int i=0;i<segments.length;i++){String seg=segments[i];if(seg.isEmpty()||seg.equals(".")||seg.equals(".."))throw new Exception("Недопустимый сегмент пути.");String foundId=null;Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(current));try(android.database.Cursor cur=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(cur!=null)while(cur.moveToNext())if(seg.equals(cur.getString(1))){foundId=cur.getString(0);break;}}
+      if(foundId==null)throw new FileNotFoundException("Не найден элемент: "+seg);current=DocumentsContract.buildDocumentUriUsingTree(tree,foundId);}
+    return current;
+  }
+  String projectRead(String path)throws Exception{
+    Uri doc=projectResolve(path,false);StringBuilder b=new StringBuilder();try(InputStream in=getContentResolver().openInputStream(doc);BufferedReader reader=new BufferedReader(new InputStreamReader(in,"UTF-8"))){String line;int lines=0;while((line=reader.readLine())!=null&&lines++<4000){if(b.length()>150000)throw new Exception("Файл превышает лимит чтения 150 КБ.");b.append(line).append("\n");}}return b.toString();
+  }
+  String projectWrite(String path,String content,boolean requireExisting)throws Exception{
+    if(path.trim().isEmpty())throw new Exception("Путь пустой.");String[] parts=path.split("/");String fileName=parts[parts.length-1];if(fileName.equals(".")||fileName.equals("..")||fileName.isEmpty())throw new Exception("Недопустимое имя файла.");
+    String parentPath=parts.length>1?android.text.TextUtils.join("/",java.util.Arrays.copyOf(parts,parts.length-1)):"";Uri parent=projectResolve(parentPath,true);Uri existing=null;Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DocumentsContract.getDocumentId(parent));try(android.database.Cursor cur=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(cur!=null)while(cur.moveToNext())if(fileName.equals(cur.getString(1))){existing=DocumentsContract.buildDocumentUriUsingTree(folder,cur.getString(0));break;}}
+    if(requireExisting&&existing==null)throw new FileNotFoundException("Файл не найден для редактирования: "+path);
+    Uri target=existing;if(target==null)target=DocumentsContract.createDocument(getContentResolver(),parent,"text/plain",fileName);if(target==null)throw new Exception("Android файловый провайдер не создал документ.");
+    try(OutputStream os=getContentResolver().openOutputStream(target,"wt")){if(os==null)throw new Exception("Не удалось открыть файл для записи.");os.write(content.getBytes("UTF-8"));}
+    return "Готово: "+path+" ("+content.length()+" символов записано).";
+  }
+  String projectMkdir(String path)throws Exception{
+    if(path.trim().isEmpty())throw new Exception("Путь пустой.");String[] parts=path.split("/");String name=parts[parts.length-1];String parentPath=parts.length>1?android.text.TextUtils.join("/",java.util.Arrays.copyOf(parts,parts.length-1)):"";Uri parent=projectResolve(parentPath,true);Uri made=DocumentsContract.createDocument(getContentResolver(),parent,DocumentsContract.Document.MIME_TYPE_DIR,name);return made==null?"Android не создал каталог.":"Каталог создан: "+path;
   }
 }
