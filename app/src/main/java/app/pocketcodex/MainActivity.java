@@ -85,7 +85,8 @@ public class MainActivity extends Activity {
     addSheetRow(panel,"▣","Камера",()->{dialog.dismiss();try{startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),45);}catch(Exception e){Toast.makeText(this,"Камера недоступна",Toast.LENGTH_SHORT).show();}});
     addSheetRow(panel,"▧","Фото",()->{dialog.dismiss();Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");startActivityForResult(i,44);});
     addSheetRow(panel,"⌁","Файлы",()->{dialog.dismiss();Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,46);});
-    addSheetRow(panel,"▱","Папка проекта",()->{dialog.dismiss();pickFolder();});\n    addSheetRow(panel,"◇","Плагины",()->{dialog.dismiss();showPlugins();});
+    addSheetRow(panel,"▱","Папка проекта",()->{dialog.dismiss();pickFolder();});
+    addSheetRow(panel,"◇","Плагины",()->{dialog.dismiss();showPlugins();});
     View divider=new View(this);divider.setBackgroundColor(MUTED);LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(-1,dp(1));dpv.setMargins(dp(8),dp(8),dp(8),dp(8));panel.addView(divider,dpv);
     addSheetRow(panel,"◉",thinkingLabel(),()->{dialog.dismiss();showThinkingOptions();});
     TextView note=text("Уровень размышления применяется к следующим запросам, если выбранная модель и API поддерживают reasoning_effort.",11,MUTED);note.setPadding(dp(12),dp(4),dp(12),0);panel.addView(note);
