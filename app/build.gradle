@@ -7,7 +7,24 @@ android {
         applicationId 'app.pocketcodex'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 45
+        versionName '0.1.45'
+    }
+    signingConfigs {
+        stable {
+            storeFile file("codex-stable.keystore")
+            storePassword System.getenv("CODEX_KEYSTORE_PASSWORD") ?: ""
+            keyAlias System.getenv("CODEX_KEY_ALIAS") ?: "pocketcodex"
+            keyPassword System.getenv("CODEX_KEY_PASSWORD") ?: ""
+        }
+    }
+    buildTypes {
+        debug {
+            if (file("codex-stable.keystore").exists() &&
+                System.getenv("CODEX_KEYSTORE_PASSWORD") != null &&
+                System.getenv("CODEX_KEY_PASSWORD") != null) {
+                signingConfig signingConfigs.stable
+            }
+        }
     }
 }
